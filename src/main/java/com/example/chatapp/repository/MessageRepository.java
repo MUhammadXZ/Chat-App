@@ -1,8 +1,7 @@
-package com.example.Chat.App.repository;
+package com.example.chatapp.repository;
 
-import com.example.Chat.App.model.Message;
+import com.example.chatapp.model.Message;
 import org.springframework.data.mongodb.repository.MongoRepository;
 
 public interface MessageRepository extends MongoRepository<Message, String> {
 }
-

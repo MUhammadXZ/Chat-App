@@ -1,54 +1,51 @@
-# Chat-App
+# Chat App
 
-**Overview**
+A real-time chat backend built with Spring Boot. Messages arrive over WebSocket (STOMP), are published to Kafka, and a consumer persists them to MongoDB. A small REST endpoint serves message history, and a minimal browser client is included.
 
-Chat-App is a real-time messaging application designed to provide seamless communication between users. Built with Spring Boot and WebSockets, it offers robust features for instant messaging, user authentication, and reliable message delivery using Kafka.
+## How it works
 
-**Key Features**
+```mermaid
+flowchart LR
+    Client[Browser client] -- "STOMP /app/send" --> Controller[ChatController]
+    Controller -- "publish JSON" --> Kafka[(Kafka topic: chat-messages)]
+    Controller -- "broadcast /topic/messages" --> Client
+    Kafka --> Consumer[MessageConsumer]
+    Consumer --> Mongo[(MongoDB)]
+    Mongo --> History["GET /api/messages"]
+```
 
+- The controller validates the message (non-blank sender and content, length limits), stamps it with a server timestamp, publishes it to Kafka and broadcasts it to subscribers immediately.
+- Persistence is asynchronous: a Kafka consumer in group `chat-group` saves each message to MongoDB. Malformed records are skipped instead of blocking the consumer.
+- `GET /api/messages?limit=50` returns the latest messages, newest first (limit is capped at 100).
 
-- **Real-time Messaging:** Instant communication with WebSocket integration.
-- **Message Brokering:** Reliable message delivery with Kafka.
-- **RESTful API:** Endpoints for managing users and messages.
-- **Database Integration:** Persistent data storage with MongoDB.
-- **Scalable Architecture:** Designed for high performance and scalability.
+## Tech stack
 
-**Technologies Used**
+Java 17, Spring Boot 3.2, Spring WebSocket (STOMP + SockJS), Spring for Apache Kafka, Spring Data MongoDB, JUnit 5, Mockito, Embedded Kafka.
 
-- **Spring Boot:** Back-end framework for building robust and scalable applications.
-- **MongoDB:** NoSQL database for efficient data storage.
-- **Kafka:** Distributed streaming platform for message brokering.
+## Run it
 
+Requirements: JDK 17+ and Docker.
 
+```sh
+docker compose up -d          # Kafka on :9092, MongoDB on :27017
+./mvnw spring-boot:run
+```
 
-**Getting Started**
+Open http://localhost:8080, enter a name and send a message. Open a second tab to see live delivery.
 
-**Prerequisites**
+Connection settings live in `src/main/resources/application.properties` and can be overridden with environment variables such as `SPRING_KAFKA_BOOTSTRAP_SERVERS` and `SPRING_DATA_MONGODB_URI`.
 
-- Java 11 or later
-- Maven
-- MongoDB
-- Kafka
+## Tests
 
-**Installation**
+```sh
+./mvnw verify
+```
 
-1. **Clone the repository:**
-    ```sh
-    git clone https://github.com/MUhammadXZ/Chat-App.git
-    cd Chat-App
-    ```
+- Unit tests cover message validation, the history endpoint and the consumer.
+- `ChatFlowIntegrationTest` starts the app with an embedded Kafka broker, connects a real STOMP client, sends a message and checks both the broadcast and the save through Kafka. MongoDB is mocked in that test, so no external services are needed. CI runs the same command on every push.
 
-2. **Set up the database:**
-    ```sh
-    # Start MongoDB
-    mongod
-    ```
+## Limitations
 
-3. **Configure application properties:**
-   Update `src/main/resources/application.properties` with your MongoDB and Kafka configurations.
-   ```properties
-   # MongoDB Configuration
-   spring.data.mongodb.uri=mongodb://localhost:27017/chat_app
-
-   # Kafka Configuration
-   spring.kafka.bootstrap-servers=localhost:9092
+- No authentication: the sender name is whatever the client sends.
+- A single public room. There are no users, private chats or delivery receipts.
+- The STOMP broker is Spring's in-memory simple broker, so broadcasts reach only clients connected to the same instance.

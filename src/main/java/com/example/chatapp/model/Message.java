@@ -1,27 +1,18 @@
-package com.example.Chat.App.model;
-
+package com.example.chatapp.model;
 
 import org.springframework.data.annotation.Id;
 import org.springframework.data.mongodb.core.mapping.Document;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 
 @Document(collection = "messages")
 public class Message {
+
     @Id
     private String id;
     private String sender;
     private String content;
-    private LocalDateTime timestamp;
-
-    public Message() {
-        this.id = id;
-        this.sender = sender;
-        this.content = content;
-        this.timestamp = timestamp;
-    }
-
-// Getters and Setters
+    private Instant timestamp;
 
     public String getId() {
         return id;
@@ -47,11 +38,11 @@ public class Message {
         this.content = content;
     }
 
-    public LocalDateTime getTimestamp() {
+    public Instant getTimestamp() {
         return timestamp;
     }
 
-    public void setTimestamp(LocalDateTime timestamp) {
+    public void setTimestamp(Instant timestamp) {
         this.timestamp = timestamp;
     }
 }

@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Chat App</title>
+    <style>
+        body { font-family: system-ui, sans-serif; background: #f4f4f4; margin: 0; }
+        #app { max-width: 480px; margin: 24px auto; background: #fff; border: 1px solid #ddd;
+               border-radius: 6px; padding: 16px; }
+        #status { font-size: 12px; color: #666; margin-bottom: 8px; }
+        #chat { height: 280px; overflow-y: auto; border: 1px solid #ccc; border-radius: 4px;
+                padding: 8px; margin-bottom: 8px; }
+        .msg { margin: 4px 0; }
+        .msg .who { font-weight: 600; }
+        .msg .when { color: #888; font-size: 11px; margin-left: 6px; }
+        form { display: flex; gap: 6px; }
+        #name { width: 90px; }
+        #text { flex: 1; }
+        input, button { padding: 8px; border: 1px solid #ccc; border-radius: 4px; font: inherit; }
+        button { background: #007bff; color: #fff; border-color: #007bff; cursor: pointer; }
+        button:disabled { background: #9bbfe8; border-color: #9bbfe8; cursor: default; }
+    </style>
+</head>
+<body>
+<div id="app">
+    <div id="status">Connecting...</div>
+    <div id="chat"></div>
+    <form id="form">
+        <input id="name" placeholder="Name" maxlength="50" required>
+        <input id="text" placeholder="Type a message..." maxlength="2000" autocomplete="off" required>
+        <button id="send" type="submit" disabled>Send</button>
+    </form>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/sockjs-client/1.6.1/sockjs.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/stomp.js/2.3.3/stomp.min.js"></script>
+<script>
+    const chat = document.getElementById('chat');
+    const statusEl = document.getElementById('status');
+    const sendBtn = document.getElementById('send');
+    const nameInput = document.getElementById('name');
+    const textInput = document.getElementById('text');
+
+    nameInput.value = localStorage.getItem('chatName') || '';
+
+    function show(message) {
+        const row = document.createElement('div');
+        row.className = 'msg';
+        const who = document.createElement('span');
+        who.className = 'who';
+        who.textContent = message.sender + ':';
+        const text = document.createElement('span');
+        text.textContent = ' ' + message.content;
+        const when = document.createElement('span');
+        when.className = 'when';
+        when.textContent = message.timestamp ? new Date(message.timestamp).toLocaleTimeString() : '';
+        row.append(who, text, when);
+        chat.appendChild(row);
+        chat.scrollTop = chat.scrollHeight;
+    }
+
+    fetch('/api/messages?limit=50')
+        .then(r => r.json())
+        .then(list => list.reverse().forEach(show))
+        .catch(() => {});
+
+    const client = Stomp.over(new SockJS('/chat'));
+    client.debug = null;
+    client.connect({}, () => {
+        statusEl.textContent = 'Connected';
+        sendBtn.disabled = false;
+        client.subscribe('/topic/messages', frame => show(JSON.parse(frame.body)));
+    }, () => {
+        statusEl.textContent = 'Disconnected';
+        sendBtn.disabled = true;
+    });
+
+    document.getElementById('form').addEventListener('submit', event => {
+        event.preventDefault();
+        const sender = nameInput.value.trim();
+        const content = textInput.value.trim();
+        if (!sender || !content) return;
+        localStorage.setItem('chatName', sender);
+        client.send('/app/send', {}, JSON.stringify({sender: sender, content: content}));
+        textInput.value = '';
+    });
+</script>
+</body>
+</html>
