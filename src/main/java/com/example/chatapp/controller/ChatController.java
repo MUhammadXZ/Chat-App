@@ -11,8 +11,8 @@ import java.time.Instant;
 @Controller
 public class ChatController {
 
-    static final int MAX_CONTENT_LENGTH = 2000;
-    static final int MAX_SENDER_LENGTH = 50;
+    public static final int MAX_CONTENT_LENGTH = 2000;
+    public static final int MAX_SENDER_LENGTH = 50;
 
     private final MessageProducer producer;
 

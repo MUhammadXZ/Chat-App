@@ -15,7 +15,7 @@ import java.util.List;
 @RequestMapping("/api/messages")
 public class MessageController {
 
-    static final int MAX_LIMIT = 100;
+    public static final int MAX_LIMIT = 100;
 
     private final MessageRepository repository;
 
