@@ -42,7 +42,8 @@ Connection settings live in `src/main/resources/application.properties` and can 
 ```
 
 - Unit tests cover message validation, the history endpoint and the consumer.
-- `ChatFlowIntegrationTest` starts the app with an embedded Kafka broker, connects a real STOMP client, sends a message and checks both the broadcast and the save through Kafka. MongoDB is mocked in that test, so no external services are needed. CI runs the same command on every push.
+- `ChatFlowIntegrationTest` starts the app with an embedded Kafka broker, connects a real STOMP client, sends a message and checks both the broadcast and the save through Kafka. MongoDB is mocked in that test, so no external services are needed.
+- A second CI job (`e2e`) starts the real stack with `docker compose`, runs the packaged app and drives the web page with Playwright in two browser tabs: it checks live delivery, persistence through Kafka into MongoDB, and history for a late joiner. CI runs both jobs on every push.
 
 ## Limitations
 
